@@ -33,7 +33,15 @@ namespace RandomsGeneAssistant
                 }
             }
 
-            __result += "\n" + "RGA_FilledSlots".Translate(filled, total);
+            string filledSlots = "RGA_FilledSlots".Translate(filled, total);
+
+            // RimWorld 1.7 rejects inspect strings containing empty lines. The
+            // vanilla assembler can return an empty string, so do not prepend a
+            // separator unless there is already inspect text to separate from.
+            string existingInspectString = (__result ?? string.Empty).TrimEnd('\r', '\n');
+            __result = existingInspectString.Length == 0
+                ? filledSlots
+                : existingInspectString + "\n" + filledSlots;
         }
     }
 }

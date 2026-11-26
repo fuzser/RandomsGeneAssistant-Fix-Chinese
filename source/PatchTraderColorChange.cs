@@ -16,19 +16,12 @@ namespace RandomsGeneAssistant
         public static void DrawTradeableRow_Prefix(Rect rect, Tradeable trad, int index)
         {
             if (trad.ThingDef != ThingDefOf.Genepack) { return; }
-            Map map = Find.CurrentMap;
-            if (map == null)
-            {
-                map = Find.AnyPlayerHomeMap;
-            }
-            if (map == null || !map.IsPlayerHome) { return; }
-
             //  Get the genepack
             Genepack genepack = (Genepack)trad.AnyThing;
             if (genepack == null) { return; }
 
-            //  Get genebanks
-            List<Thing> banks = new List<Thing>(map.listerThings.ThingsMatching(ThingRequest.ForGroup(ThingRequestGroup.GenepackHolder)));
+            //  Get genebanks from every loaded player colony.
+            List<Thing> banks = GeneBankUtility.GetPlayerGenebanks();
             if ((banks == null) || (banks.Count == 0)) { return; }
 
             //  Init tracking vars

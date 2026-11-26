@@ -17,11 +17,9 @@ namespace RandomsGeneAssistant
         {
             //  Early returns
             if (!doBackground) { return; }
-            Map map = Find.CurrentMap;
-            if (map == null || !map.IsPlayerHome) { return; }
-
-            //  Get genebanks
-            List<Thing> banks = new List<Thing>(map.listerThings.ThingsMatching(ThingRequest.ForGroup(ThingRequestGroup.GenepackHolder)));
+            //  Get genebanks from every loaded player colony. The gene UI can
+            //  be opened while the viewed pawn is on a quest or encounter map.
+            List<Thing> banks = GeneBankUtility.GetPlayerGenebanks();
             if ((banks == null) || (banks.Count == 0)) { return; }
 
             //  Init tracking vars
@@ -119,11 +117,9 @@ namespace RandomsGeneAssistant
 #endif
 
             //  Early returns
-            Map map = Find.CurrentMap;
-            if (map == null || !map.IsPlayerHome) { return; }
-
-            //  Get genebanks
-            List<Thing> banks = new List<Thing>(map.listerThings.ThingsMatching(ThingRequest.ForGroup(ThingRequestGroup.GenepackHolder)));
+            //  Get genebanks from every loaded player colony. The gene UI can
+            //  be opened while the viewed pawn is on a quest or encounter map.
+            List<Thing> banks = GeneBankUtility.GetPlayerGenebanks();
             if ((banks == null) || (banks.Count == 0)) { return; }
 
             //  Init tracking vars

@@ -12,27 +12,52 @@ namespace RandomsGeneAssistant
     {
         public static void HandlePatch(Harmony har)
         {
-            if (LoadedModManager.RunningModsListForReading.Any(m => m.PackageId == "danielwedemeyer.generipper")) {
-                har.Patch(TargetMethod(), new HarmonyMethod(typeof(PatchGeneripperUI).GetMethod("Prefix", BindingFlags.Static | BindingFlags.Public)));
+            bool geneRipperLoaded = LoadedModManager.RunningModsListForReading.Any(m =>
+                string.Equals(m.PackageId, "danielwedemeyer.generipper", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(m.PackageId, "Defi.GeneRipper", StringComparison.OrdinalIgnoreCase));
+
+            if (!geneRipperLoaded)
+            {
+                return;
             }
+
+            MethodBase targetMethod = TargetMethod();
+            if (targetMethod == null)
+            {
+                Log.Warning("[Random's Gene Assistant] Gene Ripper is loaded, but its gene drawing method could not be found. The compatibility patch was skipped.");
+                return;
+            }
+
+            har.Patch(targetMethod, new HarmonyMethod(typeof(PatchGeneripperUI).GetMethod(nameof(Prefix), BindingFlags.Static | BindingFlags.Public)));
         }
 
         public static MethodBase TargetMethod()
         {
-            MethodInfo mi = AccessTools.FirstMethod(AccessTools.TypeByName("Dialog_SelectGene"), m => m.Name == "DrawGeneBasics");
-            return mi;
+            Type dialogType = AccessTools.TypeByName("GeneRipper.Dialog_SelectGene") ?? AccessTools.TypeByName("Dialog_SelectGene");
+            if (dialogType == null)
+            {
+                return null;
+            }
+
+            return AccessTools.FirstMethod(dialogType, method =>
+            {
+                if (method.Name != "DrawGeneBasics")
+                {
+                    return false;
+                }
+
+                ParameterInfo[] parameters = method.GetParameters();
+                return parameters.Length == 5 && parameters[0].ParameterType == typeof(GeneDef);
+            });
         }
 
 
         [HarmonyPrefix]
-        public static void Prefix(GeneDef gene, Rect geneRect, GeneType geneType, bool doBackground, bool overridden)
+        public static void Prefix(GeneDef gene, Rect geneRect, GeneType geneType, ref bool doBackground, bool overridden)
         {
-            //  Early returns
-            Map map = Find.CurrentMap;
-            if (map == null || !map.IsPlayerHome) { return; }
-
-            //  Get genebanks
-            List<Thing> banks = new List<Thing>(map.listerThings.ThingsMatching(ThingRequest.ForGroup(ThingRequestGroup.GenepackHolder)));
+            //  Get genebanks from every loaded player colony so Gene Ripper
+            //  also works when it is used on a quest or encounter map.
+            List<Thing> banks = GeneBankUtility.GetPlayerGenebanks();
             if ((banks == null) || (banks.Count == 0)) { return; }
 
             //  Init tracking vars

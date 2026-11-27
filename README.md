@@ -5,6 +5,12 @@
 - 基于原作项目：[RandomsGeneAssistant](https://github.com/TedStumpf/RandomsGeneAssistant)
 - Package ID：`worldleader.randomsgeneassistant.fixchinese`
 
+## 本次更新
+
+- 兼容当前版 Gene Ripper（`Defi.GeneRipper`），在其基因选择界面显示红/黄/绿/灰获取状态，同时保留对旧版 Gene Ripper 的兼容。
+- 在任务、遭遇和其他非家园地图查看人物基因时，改为汇总所有已加载玩家家园中的基因库；多殖民地也会统一计算。
+- 修复基因组装器检查文本可能产生空行、进而被 RimWorld 1.7 拒绝的问题。
+
 ## 功能
 
 Mod 会根据殖民地基因库中的获取情况，在人物基因列表、基因选择面板和交易界面中显示颜色背景：
@@ -26,6 +32,9 @@ Mod 会根据殖民地基因库中的获取情况，在人物基因列表、基�
 
 - 适配 `GeneUIUtility.DrawGeneBasics` 首个参数从 `Gene` 变为 `GeneDef` 的接口变更，修复 Harmony 静态构造器报错。
 - 适配基因组装面板传入 `doBackground: false` 的新逻辑，恢复已获取/未获取基因的颜色标记。
+- 适配当前版 Gene Ripper 的包 ID、命名空间和基因绘制接口。
+- 移除只能在当前玩家家园地图读取基因库的限制。
+- 避免基因组装器检查文本在原内容为空时插入多余换行。
 - 新增面向 RimWorld 1.7 Waylith 的 `.NET 10` 独立构建。
 - 处理 .NET 10 下 `MethodInvoker` 名称冲突及 LINQ 扩展方法引用问题。
 

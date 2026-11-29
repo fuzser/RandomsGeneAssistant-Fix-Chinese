@@ -1,11 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
 using System.Linq;
-using Verse;
+using System.Reflection;
 using HarmonyLib;
 using RimWorld;
 using UnityEngine;
-using System.Reflection;
+using Verse;
 
 namespace RandomsGeneAssistant
 {
@@ -13,104 +11,40 @@ namespace RandomsGeneAssistant
     {
         public static void HandlePatch(Harmony har)
         {
-            if (LoadedModManager.RunningModsListForReading.Any(m => m.PackageId == "hobtook.tradeui")) {
-                har.Patch(TargetMethod(), new HarmonyMethod(typeof(PatchTradeUIRevisited).GetMethod("Prefix", BindingFlags.Static | BindingFlags.Public)));
+            if (LoadedModManager.RunningModsListForReading.Any(m => m.PackageId == "hobtook.tradeui"))
+            {
+                har.Patch(TargetMethod(), new HarmonyMethod(typeof(PatchTradeUIRevisited).GetMethod(nameof(Prefix), BindingFlags.Static | BindingFlags.Public)));
             }
         }
 
         public static MethodBase TargetMethod()
         {
-            MethodInfo mi = AccessTools.FirstMethod(AccessTools.TypeByName("Harmony_DialogTrade_FillMainRect"), m => m.Name == "MyDrawTradableRow");
-            return mi;
+            return AccessTools.FirstMethod(AccessTools.TypeByName("Harmony_DialogTrade_FillMainRect"), method => method.Name == "MyDrawTradableRow");
         }
-
 
         [HarmonyPrefix]
         public static void Prefix(Rect mainRect, Tradeable trad, int index, bool isOurs)
         {
             if (trad.ThingDef != ThingDefOf.Genepack) { return; }
-            //  Get the genepack
-            Genepack genepack = (Genepack)trad.AnyThing;
+
+            Genepack genepack = (isOurs ? trad.FirstThingColony : trad.FirstThingTrader) as Genepack
+                ?? trad.AnyThing as Genepack;
             if (genepack == null) { return; }
 
-            //  Get genebanks from every loaded player colony.
-            List<Thing> banks = GeneBankUtility.GetPlayerGenebanks();
-            if ((banks == null) || (banks.Count == 0)) { return; }
+            Genepack excluded = isOurs ? genepack : null;
+            if (!TradeGeneStatusUtility.TryGetQuality(genepack, excluded, out int quality)) { return; }
 
-            //  Init tracking vars
-            Dictionary<GeneDef, int> trackingStaus = new Dictionary<GeneDef, int>();
-            foreach (GeneDef gd in genepack.GeneSet.GenesListForReading)
+            Color color = SettingsRef.red;
+            if (quality == 1)
             {
-                trackingStaus.Add(gd, 0);
-                //  0 - Does not have
-                //  1 - Has but in pack with other genes
-                //  2 - Can replicate fully, don't buy
+                color = SettingsRef.yellow;
             }
-            foreach (GeneDef gd in SettingsRef.ignoredGenes)
+            else if (quality == 2)
             {
-                if (trackingStaus.ContainsKey(gd))
-                {
-                    trackingStaus[gd] = 2;
-                }
-            }
-            int minVal = trackingStaus.MinBy(kvp => kvp.Value).Value;
-
-            if (minVal < 2)
-            {
-                //  Loop through buildings
-                foreach (Thing b in banks)
-                {
-                    //  Get the genepacks
-                    CompGenepackContainer comp = b.TryGetComp<CompGenepackContainer>();
-                    foreach (Genepack gp in comp.ContainedGenepacks)
-                    {
-                        //  Scan each gene
-                        if (gp.GeneSet.GenesListForReading.TrueForAll(x => trackingStaus.ContainsKey(x)))
-                        {
-                            //  Scanned pack is a subset of trade pack
-                            foreach (GeneDef g in gp.GeneSet.GenesListForReading)
-                            {
-                                trackingStaus[g] = 2;
-                            }
-                        }
-                        else
-                        {
-                            //  Gene by gene comparison
-                            foreach (GeneDef g in gp.GeneSet.GenesListForReading)
-                            {
-                                if ((trackingStaus.ContainsKey(g)) && (trackingStaus[g] == 0))
-                                {
-                                    trackingStaus[g] = 1;
-                                }
-                            }
-                        }
-
-                        minVal = trackingStaus.MinBy(kvp => kvp.Value).Value;
-                        if (minVal == 2)
-                        {
-                            break;
-                        }
-                    }
-                    if (minVal == 2)
-                    {
-                        break;
-                    }
-                }
+                color = SettingsRef.green;
             }
 
-            Rect rect = mainRect;
-            //  Draw our own background
-            Rect rect1 = new Rect(rect.width - 75f, 0.0f, 75f, rect.height);
-            Color c = SettingsRef.red;
-            if (minVal == 1)
-            {
-                c = SettingsRef.yellow;
-            }
-            else if (minVal == 2)
-            {
-                c = SettingsRef.green;
-            }
-            Widgets.DrawBoxSolid(rect, c);
+            Widgets.DrawBoxSolid(mainRect, color);
             GUI.color = Color.white;
         }
     }

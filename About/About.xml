@@ -10,7 +10,7 @@
 		<li>1.6</li>
 		<li>1.7</li>
   	</supportedVersions>
-	<packageId>worldleader.randomsgeneassistant.fixchinese</packageId>
+	<packageId>rimworld.randomcoughdrop.geneassistant</packageId>
 	<incompatibleWith>
 		<li>rimworld.randomcoughdrop.geneassistant</li>
 	</incompatibleWith>
